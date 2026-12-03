@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Secret Santa Exchange</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(circle at top,#1b3b2b,#0c1c14 70%);color:#f5f7f6;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100dvh;padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom))}
+.wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.header{text-align:center;padding:8px 0}
+.title{font-size:26px;font-weight:900;color:#ffd54f;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+.sub{font-size:12px;color:#b9d8c7;margin-top:3px}
+.sync-pill{display:inline-block;margin-top:6px;font-size:11px;padding:3px 10px;border-radius:99px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);color:#a5d6a7}
+.card{background:rgba(18,38,28,.9);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:15px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.h2{font-size:15px;font-weight:800;color:#ffd54f;display:flex;justify-content:space-between;align-items:center}
+.lbl{font-size:11px;font-weight:700;color:#a5d6a7;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;display:block}
+.inp,.txt,select{width:100%;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.2);color:#fff;padding:10px 11px;border-radius:10px;font-size:14px;font-family:inherit}
+.txt{min-height:74px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center}
+.btn{width:100%;background:linear-gradient(180deg,#d32f2f,#b71c1c);border:1px solid #ef9a9a;color:#fff;font-weight:800;font-size:14px;padding:11px;border-radius:11px;cursor:pointer;text-align:center;text-decoration:none;display:inline-block}
+.btn:active{transform:scale(.98)}
+.btn.green{background:linear-gradient(180deg,#388e3c,#1b5e20);border-color:#a5d6a7}
+.btn.gold{background:linear-gradient(180deg,#ffb300,#f57f17);border-color:#ffe082;color:#1a1200}
+.btn.sec{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff}
+.btn.sm{padding:6px 10px;font-size:11px;width:auto}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.3);padding:4px;border-radius:12px}
+.tab{padding:8px;text-align:center;font-size:12px;font-weight:800;border-radius:9px;cursor:pointer;color:#b9d8c7}
+.tab.on{background:#2e7d32;color:#fff}
+.plist{display:flex;flex-direction:column;gap:6px}
+.pitem{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.badge{font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.12);color:#d7e5dc}
+.reveal-box{background:linear-gradient(145deg,#7f1d1d,#450a0a);border:2px solid #ffd54f;border-radius:16px;padding:18px 14px;text-align:center;display:flex;flex-direction:column;gap:10px}
+.match-name{font-size:28px;font-weight:900;color:#ffd54f;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.wish-box{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:10px;text-align:left;font-size:13px;line-height:1.45;white-space:pre-wrap;color:#f1f8f4;word-break:break-word}
+.wish-box a{color:#81d4fa}
+.tip{font-size:11px;color:#b9d8c7;background:rgba(255,255,255,.06);padding:8px 10px;border-radius:9px;line-height:1.4}
+.err{color:#ff8a80;font-size:12px;font-weight:700;text-align:center}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="title">🎅 SECRET SANTA</div>
+    <div class="sub">Cloud Gift Exchange & Amazon Wishlist Sync</div>
+    <div class="sync-pill" id="syncPill">☁️ Connecting to Firebase...</div>
+  </div>
+
+  <!-- ENTRY SCREEN -->
+  <div id="entryView" class="card">
+    <div class="tabs">
+      <div class="tab on" id="tJoin" onclick="switchEntry('join')">Join a Room</div>
+      <div class="tab" id="tCreate" onclick="switchEntry('create')">Create New Room</div>
+    </div>
+
+    <div id="joinPane" style="display:flex;flex-direction:column;gap:9px">
+      <div>
+        <label class="lbl">Room Code</label>
+        <input class="inp" id="jCode" placeholder="e.g. XMAS26" maxlength="12" style="text-transform:uppercase">
+      </div>
+      <div class="row">
+        <div style="flex:1">
+          <label class="lbl">Your First Name</label>
+          <input class="inp" id="jName" placeholder="e.g. Matt" maxlength="18">
+        </div>
+        <div style="width:115px">
+          <label class="lbl">4-Digit PIN</label>
+          <input class="inp" id="jPin" placeholder="1234" maxlength="4" inputmode="numeric">
+        </div>
+      </div>
+      <button class="btn green" onclick="joinRoom()">🎁 Enter Exchange</button>
+    </div>
+
+    <div id="createPane" class="hidden" style="display:flex;flex-direction:column;gap:9px">
+      <div class="row">
+        <div style="flex:1">
+          <label class="lbl">New Room Code</label>
+          <input class="inp" id="cCode" placeholder="e.g. FAMILY26" maxlength="12" style="text-transform:uppercase">
+        </div>
+        <div style="width:115px">
+          <label class="lbl">Gift Budget</label>
+          <input class="inp" id="cBudget" placeholder="$30" maxlength="15">
+        </div>
+      </div>
+      <div>
+        <label class="lbl">Exchange Date / Location Note</label>
+        <input class="inp" id="cNote" placeholder="e.g. Dec 24 at Grandma's House" maxlength="60">
+      </div>
+      <div class="row">
+        <div style="flex:1">
+          <label class="lbl">Your Name (Organizer)</label>
+          <input class="inp" id="cName" placeholder="Your Name" maxlength="18">
+        </div>
+        <div style="width:115px">
+          <label class="lbl">Your 4-Digit PIN</label>
+          <input class="inp" id="cPin" placeholder="1234" maxlength="4" inputmode="numeric">
+        </div>
+      </div>
+      <button class="btn" onclick="createRoom()">🎄 Create Room & Join</button>
+    </div>
+    <div id="entryErr" class="err hidden"></div>
+  </div>
+
+  <!-- ROOM DASHBOARD -->
+  <div id="roomView" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+    <div class="card">
+      <div class="h2">
+        <span id="rHeader">🎄 ROOM: XMAS26</span>
+        <button class="btn sec sm" onclick="leaveRoom()">Switch</button>
+      </div>
+      <div style="font-size:12px;color:#c8e6c9;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
+        <span id="rBudget">💰 Budget: $25</span>
+        <span id="rNote">📅 Exchange</span>
+      </div>
+      <div class="row">
+        <button class="btn sec sm" style="flex:1" onclick="copyInvite()">📋 Copy Invite Link</button>
+        <button class="btn sec sm" style="flex:1" onclick="refreshRoom()">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <!-- SECRET REVEAL CARD -->
+    <div id="revealCard" class="reveal-box hidden">
+      <div style="font-size:12px;font-weight:800;letter-spacing:1px;color:#ffe082">🤫 YOUR SECRET SANTA MATCH</div>
+      <div id="hiddenMatch">
+        <button class="btn gold" onclick="toggleReveal(true)">🎁 Tap to Reveal Who You Got</button>
+      </div>
+      <div id="shownMatch" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+        <div class="match-name" id="matchName">—</div>
+        <a id="matchAmzBtn" class="btn gold hidden" target="_blank" rel="noopener noreferrer">🛒 Open Their Amazon Wishlist</a>
+        <div>
+          <span class="lbl" style="text-align:left;color:#ffe082">Their Gift Notes & Ideas:</span>
+          <div class="wish-box" id="matchNotes">No notes added yet!</div>
+        </div>
+        <button class="btn sec sm" onclick="toggleReveal(false)">🙈 Hide Match</button>
+      </div>
+    </div>
+
+    <!-- MY WISHLIST & EXCLUSION -->
+    <div class="card">
+      <div class="h2">
+        <span id="myTitle">📝 My Wishlist & Settings</span>
+        <span class="badge" id="myPinBadge">PIN: 1234</span>
+      </div>
+      <div>
+        <label class="lbl">🔗 Shareable Amazon Wishlist Link</label>
+        <input class="inp" id="myAmz" placeholder="https://www.amazon.com/hz/wishlist/ls/...">
+      </div>
+      <div class="tip">
+        💡 <b>How to get your Amazon link:</b> Open Amazon → <b>Your Lists</b> → tap <b>Invite / Send list to others</b> → choose <b>View Only</b> → <b>Copy Link</b> and paste it above.
+      </div>
+      <div>
+        <label class="lbl">🎁 Gift Ideas, Sizes & Favorites</label>
+        <textarea class="txt" id="myNotes" placeholder="Shirt/shoe sizes, favorite snacks, hobbies, or specific links..."></textarea>
+      </div>
+      <div>
+        <label class="lbl">🚫 Do Not Draw (Partner / Spouse Exclusion)</label>
+        <select id="myExcl"><option value="">None (Can draw anyone)</option></select>
+      </div>
+      <button class="btn green" onclick="saveMyProfile()">💾 Save Wishlist & Settings</button>
+      <div id="saveMsg" style="font-size:12px;color:#a5d6a7;text-align:center;font-weight:700"></div>
+    </div>
+
+    <!-- GROUP ROSTER & ORGANIZER CONTROLS -->
+    <div class="card">
+      <div class="h2">
+        <span id="rosterTitle">👥 Participants (0)</span>
+        <span class="badge" id="statusBadge">Open</span>
+      </div>
+      <div class="plist" id="playerList"></div>
+
+      <!-- ORGANIZER PANEL -->
+      <div id="orgPanel" class="hidden" style="border-top:1px solid rgba(255,255,255,.12);padding-top:10px;display:flex;flex-direction:column;gap:8px">
+        <div class="lbl" style="color:#ffd54f">👑 Organizer Controls</div>
+        <div class="row">
+          <input class="inp" id="addPName" placeholder="Add player name..." maxlength="18">
+          <input class="inp" id="addPPin" placeholder="PIN" maxlength="4" inputmode="numeric" style="width:82px">
+          <button class="btn sec sm" onclick="orgAddPlayer()">+ Add</button>
+        </div>
+        <button class="btn" id="shuffleBtn" onclick="shuffleAssignments()">🎲 Shuffle & Assign Secret Santas</button>
+        <button class="btn sec sm hidden" id="resetAssignBtn" onclick="resetAssignments()">↺ Unlock & Re-Shuffle</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DB="https://homestead-quest-hub-default-rtdb.firebaseio.com/secret_santa";
+let curRoom=null,meKey=null,roomData=null;
+
+const params=new URLSearchParams(location.search);
+if(params.get("room"))document.getElementById("jCode").value=params.get("room").toUpperCase();
+
+try{
+  const saved=JSON.parse(localStorage.getItem("ss_session")||"null");
+  if(saved&&saved.room&&saved.key){curRoom=saved.room;meKey=saved.key;loadRoom()}
+}catch(e){}
+
+function esc(s){return(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function linkify(txt){
+  return esc(txt).replace(/(https?:\/\/[^\s]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+}
+
+async function pingDb(){
+  try{
+    const r=await fetch(`${DB}/ping.json`,{method:"PUT",body:JSON.stringify({t:Date.now()})});
+    document.getElementById("syncPill").textContent=r.ok?"☁️ Firebase Connected":"⚠️ Check /secret_santa Firebase Rule";
+  }catch(e){document.getElementById("syncPill").textContent="⚠️ Offline / Connection Error"}
+}
+pingDb();
+
+function switchEntry(mode){
+  document.getElementById("tJoin").classList.toggle("on",mode==="join");
+  document.getElementById("tCreate").classList.toggle("on",mode==="create");
+  document.getElementById("joinPane").classList.toggle("hidden",mode!=="join");
+  document.getElementById("createPane").classList.toggle("hidden",mode!=="create");
+  showErr("");
+}
+function showErr(m){
+  const el=document.getElementById("entryErr");
+  el.textContent=m;el.classList.toggle("hidden",!m);
+}
+function cleanKey(name){return name.trim().toLowerCase().replace(/[^a-z0-9]/g,"")}
+function cleanRoom(code){return code.trim().toUpperCase().replace(/[^A-Z0-9]/g,"")}
+
+async function createRoom(){
+  const code=cleanRoom(document.getElementById("cCode").value);
+  const name=document.getElementById("cName").value.trim();
+  const pin=document.getElementById("cPin").value.trim();
+  const budget=document.getElementById("cBudget").value.trim()||"$25";
+  const note=document.getElementById("cNote").value.trim()||"Holiday Gift Exchange";
+  if(code.length<3)return showErr("Enter a Room Code (at least 3 letters/numbers).");
+  if(!name||pin.length<4)return showErr("Enter your Name and a 4-digit PIN.");
+  const key=cleanKey(name);
+  const existing=await (await fetch(`${DB}/rooms/${code}.json`)).json();
+  if(existing)return showErr("That Room Code already exists — switch to 'Join a Room'!");
+  const payload={
+    code,budget,note,orgKey:key,assigned:false,
+    players:{[key]:{name,pin,amz:"",notes:"",excl:"",target:""}}
+  };
+  await fetch(`${DB}/rooms/${code}.json`,{method:"PUT",body:JSON.stringify(payload)});
+  curRoom=code;meKey=key;
+  localStorage.setItem("ss_session",JSON.stringify({room:curRoom,key:meKey}));
+  loadRoom();
+}
+
+async function joinRoom(){
+  const code=cleanRoom(document.getElementById("jCode").value);
+  const name=document.getElementById("jName").value.trim();
+  const pin=document.getElementById("jPin").value.trim();
+  if(!code||!name||pin.length<4)return showErr("Enter Room Code, Name, and 4-digit PIN.");
+  const data=await (await fetch(`${DB}/rooms/${code}.json`)).json();
+  if(!data)return showErr("Room not found! Double-check the Room Code.");
+  const key=cleanKey(name);
+  const p=data.players&&data.players[key];
+  if(p){
+    if(p.pin!==pin)return showErr("Wrong PIN for "+p.name+"! Try again.");
+  }else{
+    if(data.assigned)return showErr("Names were already shuffled! Ask the organizer to unlock.");
+    await fetch(`${DB}/rooms/${code}/players/${key}.json`,{
+      method:"PUT",body:JSON.stringify({name,pin,amz:"",notes:"",excl:"",target:""})
+    });
+  }
+  curRoom=code;meKey=key;
+  localStorage.setItem("ss_session",JSON.stringify({room:curRoom,key:meKey}));
+  loadRoom();
+}
+
+function leaveRoom(){
+  localStorage.removeItem("ss_session");
+  curRoom=null;meKey=null;roomData=null;
+  document.getElementById("roomView").classList.add("hidden");
+  document.getElementById("entryView").classList.remove("hidden");
+  toggleReveal(false);
+}
+
+async function refreshRoom(){if(curRoom)await loadRoom()}
+
+async function loadRoom(){
+  const data=await (await fetch(`${DB}/rooms/${curRoom}.json`)).json();
+  if(!data||!data.players||!data.players[meKey]){leaveRoom();return}
+  roomData=data;
+  document.getElementById("entryView").classList.add("hidden");
+  document.getElementById("roomView").classList.remove("hidden");
+  document.getElementById("rHeader").textContent=`🎄 ROOM: ${data.code}`;
+  document.getElementById("rBudget").textContent=`💰 Budget: ${data.budget}`;
+  document.getElementById("rNote").textContent=`📅 ${data.note}`;
+
+  const me=data.players[meKey];
+  document.getElementById("myTitle").textContent=`📝 ${me.name}'s Wishlist`;
+  document.getElementById("myPinBadge").textContent=`PIN: ${me.pin}`;
+  document.getElementById("myAmz").value=me.amz||"";
+  document.getElementById("myNotes").value=me.notes||"";
+
+  const sel=document.getElementById("myExcl");
+  sel.innerHTML=`<option value="">None (Can draw anyone)</option>`;
+  const plist=document.getElementById("playerList");plist.innerHTML="";
+  const entries=Object.entries(data.players);
+  document.getElementById("rosterTitle").textContent=`👥 Participants (${entries.length})`;
+  document.getElementById("statusBadge").textContent=data.assigned?"Shuffled & Locked":"Waiting for Shuffle";
+
+  entries.forEach(([k,p])=>{
+    if(k!==meKey){
+      const opt=document.createElement("option");
+      opt.value=k;opt.textContent=`Don't draw ${p.name}`;
+      if(me.excl===k)opt.selected=true;
+      sel.appendChild(opt);
+    }
+    const row=document.createElement("div");row.className="pitem";
+    const hasWish=(p.amz||p.notes)?"🎁 Wishlist Ready":"⏳ No notes yet";
+    const exName=p.excl&&data.players[p.excl]?` • 🚫 ${esc(data.players[p.excl].name)}`:"";
+    row.innerHTML=`<div><b>${esc(p.name)}</b> ${k===data.orgKey?"👑":""}<div style="font-size:10px;color:#b9d8c7">${hasWish}${exName}</div></div>`;
+    if(meKey===data.orgKey&&k!==meKey&&!data.assigned){
+      const del=document.createElement("button");del.className="btn sec sm";del.textContent="✕";
+      del.onclick=async()=>{await fetch(`${DB}/rooms/${curRoom}/players/${k}.json`,{method:"DELETE"});loadRoom()};
+      row.appendChild(del);
+    }
+    plist.appendChild(row);
+  });
+
+  const isOrg=meKey===data.orgKey;
+  document.getElementById("orgPanel").classList.toggle("hidden",!isOrg);
+  document.getElementById("shuffleBtn").classList.toggle("hidden",!!data.assigned);
+  document.getElementById("resetAssignBtn").classList.toggle("hidden",!data.assigned);
+
+  const rev=document.getElementById("revealCard");
+  if(data.assigned&&me.target&&data.players[me.target]){
+    rev.classList.remove("hidden");
+    const target=data.players[me.target];
+    document.getElementById("matchName").textContent=target.name;
+    document.getElementById("matchNotes").innerHTML=target.notes?linkify(target.notes):"They haven't typed extra notes yet — check back later!";
+    const amzBtn=document.getElementById("matchAmzBtn");
+    if(target.amz&&target.amz.startsWith("http")){
+      amzBtn.href=target.amz;
+      amzBtn.textContent=`🛒 Open ${target.name}'s Amazon Wishlist`;
+      amzBtn.classList.remove("hidden");
+    }else{
+      amzBtn.classList.add("hidden");
+    }
+  }else{
+    rev.classList.add("hidden");
+  }
+}
+
+function toggleReveal(show){
+  document.getElementById("hiddenMatch").classList.toggle("hidden",show);
+  document.getElementById("shownMatch").classList.toggle("hidden",!show);
+}
+
+async function saveMyProfile(){
+  let amz=document.getElementById("myAmz").value.trim();
+  if(amz&&!amz.startsWith("http"))amz="https://"+amz;
+  const notes=document.getElementById("myNotes").value.trim();
+  const excl=document.getElementById("myExcl").value;
+  await fetch(`${DB}/rooms/${curRoom}/players/${meKey}.json`,{
+    method:"PATCH",body:JSON.stringify({amz,notes,excl})
+  });
+  const msg=document.getElementById("saveMsg");
+  msg.textContent="✅ Saved! Your Secret Santa will see your latest updates.";
+  setTimeout(()=>msg.textContent="",3000);
+  loadRoom();
+}
+
+async function orgAddPlayer(){
+  const name=document.getElementById("addPName").value.trim();
+  const pin=document.getElementById("addPPin").value.trim()||"1234";
+  if(!name||pin.length<4)return alert("Enter player name and 4-digit PIN.");
+  const key=cleanKey(name);
+  if(roomData.players[key])return alert("Player already in room!");
+  await fetch(`${DB}/rooms/${curRoom}/players/${key}.json`,{
+    method:"PUT",body:JSON.stringify({name,pin,amz:"",notes:"",excl:"",target:""})
+  });
+  document.getElementById("addPName").value="";
+  document.getElementById("addPPin").value="";
+  loadRoom();
+}
+
+async function shuffleAssignments(){
+  await loadRoom();
+  const keys=Object.keys(roomData.players);
+  if(keys.length<3)return alert("You need at least 3 players to run a Secret Santa draw!");
+  let valid=null;
+  for(let attempt=0;attempt<600;attempt++){
+    const pool=[...keys];
+    for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+    let ok=true;
+    for(let i=0;i<keys.length;i++){
+      const giver=keys[i],receiver=pool[i];
+      if(giver===receiver||roomData.players[giver].excl===receiver){ok=false;break}
+    }
+    if(ok){valid=pool;break}
+  }
+  if(!valid)return alert("Couldn't find a valid draw with the current 'Do Not Draw' exclusions. Try removing one exclusion.");
+  const updates={assigned:true};
+  keys.forEach((k,i)=>{updates[`players/${k}/target`]=valid[i]});
+  await fetch(`${DB}/rooms/${curRoom}.json`,{method:"PATCH",body:JSON.stringify(updates)});
+  loadRoom();
+}
+
+async function resetAssignments(){
+  if(!confirm("Unlock room and clear current Secret Santa assignments?"))return;
+  const updates={assigned:false};
+  Object.keys(roomData.players).forEach(k=>{updates[`players/${k}/target`]=""});
+  await fetch(`${DB}/rooms/${curRoom}.json`,{method:"PATCH",body:JSON.stringify(updates)});
+  toggleReveal(false);
+  loadRoom();
+}
+
+function copyInvite(){
+  const url=`${location.origin}${location.pathname}?room=${curRoom}`;
+  const text=`🎅 Join our Secret Santa (${curRoom})! Open ${url} and enter Room Code: ${curRoom}`;
+  if(navigator.clipboard)navigator.clipboard.writeText(text);
+  alert("Invite link copied!\n\n"+text);
+}
+</script>
+</body>
+</html>
